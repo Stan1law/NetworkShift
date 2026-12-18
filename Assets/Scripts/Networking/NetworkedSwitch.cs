@@ -24,6 +24,9 @@ public class NetworkedSwitch : NetworkBehaviour
     private readonly NetworkObject[] _serverOccupants = new NetworkObject[TotalPorts];
     private float _nextCleanup;
     public int PortCount => TotalPorts;
+    public static bool SupportsWiredDevice(NetworkDeviceType type) =>
+        type == NetworkDeviceType.Workstation || type == NetworkDeviceType.Router ||
+        type == NetworkDeviceType.Server || type == NetworkDeviceType.Printer || type == NetworkDeviceType.AccessPoint;
     public bool IsPortStateReady => IsSpawned && portOccupants.Count == TotalPorts;
     public float InteractionDistance => interactionDistance;
     public float MaximumCableDistance => maximumCableDistance;
@@ -115,7 +118,7 @@ public class NetworkedSwitch : NetworkBehaviour
             target == null || !target.IsSpawned || target == NetworkObject) return SwitchConnectionResult.InvalidDevice;
         NetworkedDevice device = target.GetComponent<NetworkedDevice>();
         if (device == null) return SwitchConnectionResult.InvalidDevice;
-        if (device.DeviceType != NetworkDeviceType.Workstation) return SwitchConnectionResult.WrongDeviceType;
+        if (!SupportsWiredDevice(device.DeviceType)) return SwitchConnectionResult.WrongDeviceType;
         float cableDistance = Vector3.Distance(target.transform.position, transform.position);
         if (float.IsNaN(cableDistance) || cableDistance > maximumCableDistance) return SwitchConnectionResult.CableTooLong;
         // Inspect all authoritative spawned switches, not an arbitrary scene lookup.

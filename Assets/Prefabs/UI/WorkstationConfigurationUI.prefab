@@ -3137,9 +3137,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Office: 192.168.10.0/24 \xB7 PCs: .100\u2013.119 \xB7 Gateway/DNS suggestion:
-    .1\nTest Connection checks saved settings and powered Ethernet link only.\nEscape:
-    close \xB7 Unsaved edits are discarded when closing."
+  m_text: "Office: 192.168.10.0/24 \xB7 PCs: .100\u2013.119 \xB7 Gateway: .1\nTest
+    checks saved settings, powered switch and connected powered router.\nSimulation
+    only: no real Internet, DNS or OS services. Escape: close."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

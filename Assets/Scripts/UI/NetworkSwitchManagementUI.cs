@@ -81,7 +81,7 @@ public class NetworkSwitchManagementUI : MonoBehaviour
         _pendingRequest = 0;
         _switch.ConnectionResultReceived += OnConnectionResult;
         modalRoot.SetActive(true);
-        feedbackText.text = "Choose a workstation and an available port, then confirm.";
+        feedbackText.text = "Choose a wired device and an available port, then confirm.";
         Refresh();
         UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(portButtons[0].gameObject);
     }
@@ -156,12 +156,12 @@ public class NetworkSwitchManagementUI : MonoBehaviour
         switch (outcome)
         {
             case SwitchConnectionResult.Success: message = $"Connected {DeviceName(deviceId)} to port {port}."; break;
-            case SwitchConnectionResult.AlreadyConnected: message = "Rejected: this workstation is already connected to a switch."; break;
+            case SwitchConnectionResult.AlreadyConnected: message = "Rejected: this device is already connected to a switch."; break;
             case SwitchConnectionResult.PortOccupied: message = "Rejected: another device already occupies this port."; break;
             case SwitchConnectionResult.CableTooLong: message = "Rejected: the cable exceeds this switch's configured maximum length."; break;
             case SwitchConnectionResult.PlayerTooFar: message = "Rejected: move closer to the switch."; break;
-            case SwitchConnectionResult.InvalidDevice: message = "Rejected: the workstation is no longer available."; break;
-            case SwitchConnectionResult.WrongDeviceType: message = "Rejected: only workstations can be connected."; break;
+            case SwitchConnectionResult.InvalidDevice: message = "Rejected: the device is no longer available."; break;
+            case SwitchConnectionResult.WrongDeviceType: message = "Rejected: this device type cannot use a wired switch port."; break;
             default: message = "Rejected: " + outcome + ". Check the session and selection."; break;
         }
         feedbackText.text = message;
@@ -221,7 +221,7 @@ public class NetworkSwitchManagementUI : MonoBehaviour
         foreach (NetworkObject obj in Manager.SpawnManager.SpawnedObjectsList)
         {
             NetworkedDevice device = obj.GetComponent<NetworkedDevice>();
-            if (device != null && device.IsSpawned && device.DeviceType == NetworkDeviceType.Workstation) _workstations.Add(device);
+            if (device != null && device.IsSpawned && NetworkedSwitch.SupportsWiredDevice(device.DeviceType)) _workstations.Add(device);
         }
         _workstations.Sort((a,b) => { int order = string.CompareOrdinal(a.DeviceId,b.DeviceId); return order != 0 ? order : a.NetworkObjectId.CompareTo(b.NetworkObjectId); });
         var ids = new HashSet<ulong>(_workstations.Select(d => d.NetworkObjectId));
@@ -244,19 +244,28 @@ public class NetworkSwitchManagementUI : MonoBehaviour
             row.transform.SetSiblingIndex(i + 1);
             string assignment = Assignment(id);
             float length = Vector3.Distance(device.transform.position, _switch.transform.position);
+            NetworkDeviceConfiguration configuration = device.GetComponent<NetworkDeviceConfiguration>();
+            NetworkInfrastructureDevice infrastructure = device.GetComponent<NetworkInfrastructureDevice>();
+            string ip = configuration != null && configuration.Settings.Configured ? OfficeAddressing.Format(configuration.Settings.Address) : "No IP";
             _rowLabels[id].text = device.DeviceId + " · " + device.DisplayName + "\n" +
-                (assignment != null ? "Connected: " + assignment : length > _switch.MaximumCableDistance ? "Cable too long" : "Available") + " · " + device.CurrentState;
+                (assignment != null ? "Connected: " + assignment : length > _switch.MaximumCableDistance ? "Cable too long" : "Available") + " · " + device.DeviceType + "\n" +
+                ip + " · " + (infrastructure != null ? infrastructure.ServiceDescription : device.CurrentState.ToString());
             row.GetComponent<UnityEngine.UI.Image>().color = _selectedDevice == id ? new Color(0.15f,0.4f,0.65f) : new Color(0.17f,0.2f,0.26f);
         }
         string portDetails = _selectedPort == 0 ? "Select a port." : $"Port {_selectedPort}: " +
             (_switch.GetConnectedDevice(_selectedPort) == 0 ? "Available" : DeviceName(_switch.GetConnectedDevice(_selectedPort)));
-        string selected = !_selectedDevice.HasValue ? "Select a workstation." : DeviceName(_selectedDevice.Value);
-        string reason = _workstations.Count == 0 ? "No spawned workstations in this session." :
+        string selected = !_selectedDevice.HasValue ? "Select a wired device." : DeviceName(_selectedDevice.Value);
+        if (_selectedDevice.HasValue && Manager.SpawnManager.SpawnedObjects.TryGetValue(_selectedDevice.Value, out NetworkObject selectedObject))
+        {
+            NetworkInfrastructureDevice infrastructure = selectedObject.GetComponent<NetworkInfrastructureDevice>();
+            if (infrastructure != null) selected += "\n" + infrastructure.ServiceDescription;
+        }
+        string reason = _workstations.Count == 0 ? "No spawned wired devices in this session." :
             _pendingRequest != 0 ? "Waiting for server." : !_switch.IsPortStateReady ? "Ports are synchronizing." :
             Vector3.Distance(_player.transform.position, _switch.transform.position) > _switch.InteractionDistance ? "Move closer to the switch." :
-            _selectedDevice.HasValue && Assignment(_selectedDevice.Value) != null ? "Selected workstation is already connected." :
+            _selectedDevice.HasValue && Assignment(_selectedDevice.Value) != null ? "Selected device is already connected." :
             _selectedPort > 0 && _switch.GetConnectedDevice(_selectedPort) != 0 ? "Occupied port: inspection only." :
-            !CanConnect() ? "Select an available workstation and port within cable range." : "Ready to connect.";
+            !CanConnect() ? "Select an available device and port within cable range." : "Ready to connect.";
         detailsText.text = portDetails + "\n" + selected + $"\nMaximum cable length: {_switch.MaximumCableDistance:0.#} units\n" + reason;
         connectButton.interactable = CanConnect();
     }

@@ -90,20 +90,7 @@ public class NetworkDeviceConfiguration : NetworkBehaviour
     }
     private DeviceConfigurationResult EvaluateConnection()
     {
-        if (_device.DeviceType != NetworkDeviceType.Workstation) return DeviceConfigurationResult.WrongDeviceType;
-        DeviceConfigurationResult validation = OfficeAddressing.Validate(Settings, _device.DeviceType);
-        if (validation != DeviceConfigurationResult.Saved) return validation;
-        if (HasDuplicateAddress(Settings.Address)) return DeviceConfigurationResult.DuplicateAddress;
-        if (_device.CurrentState != NetworkDeviceState.Online) return DeviceConfigurationResult.DeviceOffline;
-        foreach (NetworkObject obj in NetworkManager.SpawnManager.SpawnedObjectsList)
-        {
-            NetworkedSwitch sw = obj.GetComponent<NetworkedSwitch>();
-            if (sw == null || !sw.IsSpawned || sw.GetDevicePort(NetworkObjectId) == 0) continue;
-            NetworkedDevice switchDevice = obj.GetComponent<NetworkedDevice>();
-            return switchDevice != null && switchDevice.CurrentState == NetworkDeviceState.Online
-                ? DeviceConfigurationResult.ConnectionPassed : DeviceConfigurationResult.SwitchOffline;
-        }
-        return DeviceConfigurationResult.NoEthernetLink;
+        return SimulatedNetworkConnectivity.CheckGateway(this);
     }
     private void SendResult(ulong sender, uint requestId, DeviceConfigurationResult result)
     {

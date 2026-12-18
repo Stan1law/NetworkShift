@@ -29,7 +29,8 @@ public enum DeviceConfigurationResult
 {
     Saved, ConnectionPassed, InvalidAddress, InvalidMask, InvalidGateway, InvalidDns,
     OutsideOfficeRange, DuplicateAddress, StaleRevision, NotReady, InvalidPlayer,
-    PlayerTooFar, WrongDeviceType, NotConfigured, DeviceOffline, NoEthernetLink, SwitchOffline
+    PlayerTooFar, WrongDeviceType, NotConfigured, DeviceOffline, NoEthernetLink, SwitchOffline,
+    RouterMissing, RouterOffline, RouterNoUplink, RouterDifferentSwitch, RouterNotConfigured
 }
 
 public static class OfficeAddressing
@@ -113,7 +114,12 @@ public static class OfficeAddressing
         switch (result)
         {
             case DeviceConfigurationResult.Saved: return "Configuration saved by the server.";
-            case DeviceConfigurationResult.ConnectionPassed: return "PASS: office IPv4 settings and active Ethernet link are valid. Gateway/DNS are logical settings, not an Internet or real router test.";
+            case DeviceConfigurationResult.ConnectionPassed: return "PASS: workstation configuration, powered Ethernet link and router uplink are available in the simulation. No real Internet or DNS test was performed.";
+            case DeviceConfigurationResult.RouterMissing: return "No configured office router is available for the default gateway.";
+            case DeviceConfigurationResult.RouterOffline: return "The office router is powered off or faulted.";
+            case DeviceConfigurationResult.RouterNoUplink: return "Connect the router's wired uplink to the switch.";
+            case DeviceConfigurationResult.RouterDifferentSwitch: return "The router and workstation must be on the same switch; inter-switch links are not implemented.";
+            case DeviceConfigurationResult.RouterNotConfigured: return "The router's infrastructure configuration is unavailable.";
             case DeviceConfigurationResult.InvalidAddress: return "Enter a usable IPv4 host address using four decimal octets.";
             case DeviceConfigurationResult.InvalidMask: return "This office requires subnet mask 255.255.255.0 (/24).";
             case DeviceConfigurationResult.InvalidGateway: return "Use the office default gateway 192.168.10.1.";
