@@ -45,19 +45,43 @@ public class NetworkedDevice : NetworkBehaviour
             NetworkVariableWritePermission.Server
         );
 
-    public string DeviceId => deviceId;
-    public string DisplayName => displayName;
-    public NetworkDeviceType DeviceType => deviceType;
+    private NetworkVariable<NetworkDeviceIdentity> _identity = new NetworkVariable<NetworkDeviceIdentity>(
+        default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    public string DeviceId => IsSpawned && _identity.Value.Id.Length > 0 ? _identity.Value.Id.ToString() : deviceId;
+    public string DisplayName => IsSpawned && _identity.Value.Id.Length > 0 ? _identity.Value.Name.ToString() : displayName;
+    public NetworkDeviceType DeviceType => IsSpawned && _identity.Value.Id.Length > 0 ? _identity.Value.Type : deviceType;
     public NetworkDeviceState CurrentState => deviceState.Value;
     public Transform CableConnectionPoint =>
         cableConnectionPoint != null ? cableConnectionPoint : transform;
 
     public override void OnNetworkSpawn()
     {
+        if (IsServer) InitializeIdentity();
         deviceState.OnValueChanged += OnStateChanged;
         UpdateVisual(deviceState.Value);
 
         Debug.Log($"{displayName} is ready. State: {deviceState.Value}");
+    }
+
+    private void InitializeIdentity()
+    {
+        string id = string.IsNullOrWhiteSpace(deviceId) ? "" : deviceId.Trim();
+        bool duplicate = false;
+        foreach (NetworkObject obj in NetworkManager.SpawnManager.SpawnedObjectsList)
+        {
+            NetworkedDevice other = obj.GetComponent<NetworkedDevice>();
+            if (other != null && other != this && other.IsSpawned && other.DeviceId == id) { duplicate = true; break; }
+        }
+        if (id.Length == 0 || duplicate || System.Text.Encoding.UTF8.GetByteCount(id) > 60)
+            id = deviceType.ToString() + "-" + System.Guid.NewGuid().ToString("N").Substring(0, 12);
+        // Retained on this instance across despawn/respawn. Authored scene IDs remain unchanged.
+        deviceId = id;
+        string label = string.IsNullOrWhiteSpace(displayName) ? deviceType.ToString() : displayName.Trim();
+        while (System.Text.Encoding.UTF8.GetByteCount(label) > 120) label = label.Substring(0, label.Length - 1);
+        _identity.Value = new NetworkDeviceIdentity {
+            Id = new Unity.Collections.FixedString64Bytes(id),
+            Name = new Unity.Collections.FixedString128Bytes(label), Type = deviceType };
     }
 
     public override void OnNetworkDespawn()
